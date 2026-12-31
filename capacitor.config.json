@@ -1,0 +1,13 @@
+{
+  "appId": "id.sch.smpn2padarincang.sikurikulum",
+  "appName": "SiKurikulum SMP2",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "android": {
+    "allowMixedContent": true,
+    "backgroundColor": "#0f766e"
+  },
+  "server": {
+    "androidScheme": "https"
+  }
+}

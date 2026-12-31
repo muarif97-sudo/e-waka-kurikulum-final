@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f766e" />
+  <title>SiKurikulum SMP2 - Administrasi Wakasek Kurikulum</title>
+  <!-- SheetJS untuk Ekspor & Impor Excel (.xlsx) -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <link rel="icon" type="image/png" href="logo.png" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-logo" id="hdrLogo"><img src="logo.png" alt="Logo SMPN 2 Padarincang" /></div>
+        <div class="brand-text">
+          <h1>
+            <span id="hdrSchoolName">SMP NEGERI 2 PADARINCANG</span>
+            <span class="version-badge">SiKurikulum v1.0</span>
+          </h1>
+          <p id="hdrSub">Administrasi Wakasek Kurikulum &bull; TA 2026/2027 &bull; Semester Ganjil</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button class="btn btn-glass" id="cloudStatusBtn" onclick="manualSyncCloud()" title="Status Sinkronisasi Google Sheets (Klik untuk sinkronisasi sekarang)">
+          🟡 Offline
+        </button>
+        <select id="globalSemesterSelect" class="btn btn-glass" style="color:#fff;background:rgba(255,255,255,0.18);" onchange="changeActiveSemester(this.value)" title="Pilih Semester Aktif">
+          <option value="Ganjil" style="color:#0f172a;">Semester Ganjil</option>
+          <option value="Genap" style="color:#0f172a;">Semester Genap</option>
+        </select>
+        <button class="btn btn-emerald" onclick="exportFullExcel()" title="Unduh seluruh rekap administrasi dalam 1 file Excel (.xlsx)">
+          📥 Excel
+        </button>
+        <button class="btn btn-amber" onclick="printCurrentView()" title="Cetak / Simpan PDF berkop surat resmi">
+          🖨️ PDF
+        </button>
+        <button class="btn btn-glass hide-mobile" onclick="exportBackupJSON()" title="Backup semua data ke file JSON">
+          💾 Backup
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Kop Surat Resmi (Khusus Cetak / PDF) -->
+    <div class="print-kop"><img src="logo.png" alt="Logo" class="print-kop-logo" />
+      <h3 id="prInstansi">PEMERINTAH KABUPATEN SERANG &bull; DINAS PENDIDIKAN DAN KEBUDAYAAN</h3>
+      <h2 id="prSchoolName">SMP NEGERI 2 PADARINCANG</h2>
+      <p id="prAddress">Jl. Raya Padarincang, Kec. Padarincang, Kab. Serang, Provinsi Banten</p>
+      <div class="print-doc-title" id="prDocTitle">LAPORAN ADMINISTRASI KURIKULUM - TAHUN PELAJARAN 2026/2027</div>
+    </div>
+
+    <!-- Navigasi Utama (8 Modul + Pengaturan) -->
+    <nav class="nav-tabs no-print" id="mainNavTabs">
+      <button class="tab-btn active" data-tab="dashboard" onclick="switchTab('dashboard')">📊 Dashboard</button>
+      <button class="tab-btn" data-tab="program" onclick="switchTab('program')">📅 Proker &amp; Kaldik</button>
+      <button class="tab-btn" data-tab="guru" onclick="switchTab('guru')">👩‍🏫 Guru &amp; JTM</button>
+      <button class="tab-btn" data-tab="perangkat" onclick="switchTab('perangkat')">📚 Perangkat Ajar</button>
+      <button class="tab-btn" data-tab="jadwal" onclick="switchTab('jadwal')">🗓️ Jadwal &amp; Piket</button>
+      <button class="tab-btn" data-tab="supervisi" onclick="switchTab('supervisi')">🔍 Supervisi</button>
+      <button class="tab-btn" data-tab="asesmen" onclick="switchTab('asesmen')">📝 Asesmen</button>
+      <button class="tab-btn" data-tab="arsip" onclick="switchTab('arsip')">🗂️ Notulen &amp; SK</button>
+      <button class="tab-btn" data-tab="pengaturan" onclick="switchTab('pengaturan')">⚙️ Pengaturan &amp; Unduh</button>
+    </nav>
+
+    <!-- Area Konten Dinamis -->
+    <div id="appContent"></div>
+
+    <!-- Tanda Tangan Resmi (Khusus Cetak / PDF) -->
+    <div class="print-sign-row">
+      <div class="sign-box">
+        <div>Mengetahui,</div>
+        <div>Kepala Sekolah</div>
+        <div class="sign-space"></div>
+        <div><strong id="prPrincipalName">Ade Derajat, S.Pd</strong></div>
+        <div>NIP. <span id="prPrincipalNip">196803031994021001</span></div>
+      </div>
+      <div class="sign-box">
+        <div id="prCityDate">Padarincang, 2026</div>
+        <div>Wakasek Bidang Kurikulum</div>
+        <div class="sign-space"></div>
+        <div><strong id="prWakaName">Syarif Hidayatulloh, M.Pd</strong></div>
+        <div>NIP. <span id="prWakaNip">19781110200801 1 007</span></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Navigasi Bawah Khusus HP Android -->
+  <nav class="mobile-bottom-nav no-print" id="mobileBottomNav">
+    <button class="mnav-btn active" data-tab="dashboard" onclick="switchTab('dashboard')">
+      <span class="mnav-icon">📊</span><span>Beranda</span>
+    </button>
+    <button class="mnav-btn" data-tab="perangkat" onclick="switchTab('perangkat')">
+      <span class="mnav-icon">📚</span><span>Perangkat</span>
+    </button>
+    <button class="mnav-btn" data-tab="jadwal" onclick="switchTab('jadwal')">
+      <span class="mnav-icon">🗓️</span><span>Jadwal</span>
+    </button>
+    <button class="mnav-btn" data-tab="supervisi" onclick="switchTab('supervisi')">
+      <span class="mnav-icon">🔍</span><span>Supervisi</span>
+    </button>
+    <button class="mnav-btn" data-tab="pengaturan" onclick="switchTab('pengaturan')">
+      <span class="mnav-icon">⚙️</span><span>Unduh</span>
+    </button>
+  </nav>
+
+  <!-- Modal Universal -->
+  <div class="modal-backdrop" id="appModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modalTitle">Judul Modal</h3>
+        <button class="modal-close" onclick="closeModal()">&times;</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+      <div class="modal-footer" id="modalFooter"></div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast"></div>
+
+  <!-- Konfigurasi Cloud Google Sheets (Tertanam di HTML + config.js) -->
+  <script src="config.js"></script>
+  <script>
+    window.SIKURIKULUM_CLOUD_CONFIG = Object.assign(
+      { webAppUrl: "", apiToken: "", autoSync: true },
+      window.SIKURIKULUM_CLOUD_CONFIG || {},
+      {
+        webAppUrl:
+          (window.SIKURIKULUM_CLOUD_CONFIG && window.SIKURIKULUM_CLOUD_CONFIG.webAppUrl) ||
+          "https://script.google.com/macros/s/AKfycbx9xdaoHdO5b0ldq3NSLTXck760-nPhmpu6CcWyw4CfTyRZ-pymlwaioF2STTZnKvUPXw/exec"
+      }
+    );
+  </script>
+  <!-- Data Bawaan Real SMPN 2 Padarincang & Logika Aplikasi -->
+  <script src="data-default.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
